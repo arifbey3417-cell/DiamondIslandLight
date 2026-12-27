@@ -5,10 +5,11 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.provider.Settings;
 import android.widget.*;
 
 public class MainActivity extends Activity {
-    private static final int REQ = 42;
+    private Switch pulse;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
@@ -22,7 +23,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView info = new TextView(this);
-        info.setText("Ekranın üst ortasında ışıklı ada. Ekran üzerinde gösterim izni gerekir.");
+        info.setText("Ortadaki kapsülün sağındaki mavi ışık; sürekli veya bildirim geldiğinde yanıp söner.");
         info.setTextColor(0xFFCDD5E5); info.setTextSize(15);
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
         ip.topMargin = 18; root.addView(info, ip);
@@ -31,12 +32,16 @@ public class MainActivity extends Activity {
         permission.setText("Ekran üzerinde gösterim iznini ver");
         root.addView(permission);
         permission.setOnClickListener(v -> {
-            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName()));
-            startActivityForResult(i, REQ);
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())));
         });
 
-        Switch pulse = new Switch(this);
+        Button notif = new Button(this);
+        notif.setText("Bildirim erişimini aç");
+        root.addView(notif);
+        notif.setOnClickListener(v -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
+
+        pulse = new Switch(this);
         pulse.setText("Sürekli yanıp sönme");
         pulse.setTextColor(0xFFFFFFFF); pulse.setChecked(true);
         root.addView(pulse);
@@ -59,7 +64,6 @@ public class MainActivity extends Activity {
         hide.setText("Işıklı adayı kapat");
         root.addView(hide);
         hide.setOnClickListener(v -> stopService(new Intent(this, IslandService.class)));
-
         setContentView(root);
     }
 }
