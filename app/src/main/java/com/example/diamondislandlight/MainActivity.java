@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         root.addView(settingsTitle);
 
         addControl(root, "Sağa - Sola", "x", -100, 100, DEF_X);
-        addControl(root, "Yukarı - Aşağı", "y", -80, 80, DEF_Y);
+        addControl(root, "Yukarı - Aşağı", "y", -250, 150, DEF_Y);
         addControl(root, "Kapsül genişliği", "w", 90, 180, DEF_W);
         addControl(root, "Kapsül yüksekliği", "h", 20, 60, DEF_H);
         addControl(root, "Mavi ışık boyutu", "light", 1, 8, DEF_LIGHT);
