@@ -62,7 +62,8 @@ public class IslandService extends Service {
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                         PixelFormat.TRANSLUCENT
                 );
 
@@ -175,9 +176,7 @@ public class IslandService extends Service {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF050609);
 
-            c.drawRoundRect(
-                    0, 0, w, h, h / 2, h / 2, p
-            );
+            c.drawRoundRect(0, 0, w, h, h / 2, h / 2, p);
 
             float x = w - 16 * d;
             float y = h / 2;
@@ -198,9 +197,7 @@ public class IslandService extends Service {
             p.clearShadowLayer();
             p.setColor(0xFFE7FAFF);
 
-            c.drawCircle(
-                    x, y, radius * 0.38f, p
-            );
+            c.drawCircle(x, y, radius * 0.38f, p);
         }
     }
 }
