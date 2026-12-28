@@ -8,6 +8,8 @@ import android.os.*;
 import android.view.*;
 import android.animation.ValueAnimator;
 import android.view.animation.LinearInterpolator;
+import android.telephony.TelephonyManager;
+import android.telephony.PhoneStateListener;
 
 public class IslandService extends Service {
 
@@ -17,19 +19,54 @@ public class IslandService extends Service {
     private WindowManager wm;
     private IslandView island;
     private boolean pulse = true;
+    private boolean callActive = false;
+
+    private TelephonyManager telephonyManager;
+
+    private final PhoneStateListener phoneListener =
+            new PhoneStateListener() {
+        @Override
+        public void onCallStateChanged(int state, String number) {
+            super.onCallStateChanged(state, number);
+
+            callActive = state != TelephonyManager.CALL_STATE_IDLE;
+
+            if (island != null) {
+                island.setRedMode(callActive);
+            }
+        }
+    };
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            if (island != null) island.notificationPulse();
+            if (island != null) {
+                island.notificationPulse();
+            }
         }
     };
 
     @Override
     public void onCreate() {
         super.onCreate();
-        registerReceiver(receiver, new IntentFilter(ACTION_NOTIFICATION),
-                Context.RECEIVER_NOT_EXPORTED);
+
+        registerReceiver(
+                receiver,
+                new IntentFilter(ACTION_NOTIFICATION),
+                Context.RECEIVER_NOT_EXPORTED
+        );
+
+        telephonyManager =
+                (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+
+        if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+
+            telephonyManager.listen(
+                    phoneListener,
+                    PhoneStateListener.LISTEN_CALL_STATE
+            );
+        }
     }
 
     @Override
@@ -73,6 +110,7 @@ public class IslandService extends Service {
 
         wm.addView(island, p);
         island.setContinuous(pulse);
+        island.setRedMode(callActive);
 
         return START_NOT_STICKY;
     }
@@ -84,9 +122,17 @@ public class IslandService extends Service {
 
     @Override
     public void onDestroy() {
+
         try {
             unregisterReceiver(receiver);
         } catch (Exception ignored) {}
+
+        if (telephonyManager != null) {
+            telephonyManager.listen(
+                    phoneListener,
+                    PhoneStateListener.LISTEN_NONE
+            );
+        }
 
         if (island != null) {
             island.stop();
@@ -111,6 +157,7 @@ public class IslandService extends Service {
         float phase = 0f;
         float lightSize = 3f;
         boolean continuous;
+        boolean redMode = false;
 
         IslandView(Context c) {
             super(c);
@@ -119,6 +166,11 @@ public class IslandService extends Service {
 
         void setLightSize(int size) {
             lightSize = size;
+        }
+
+        void setRedMode(boolean enabled) {
+            redMode = enabled;
+            invalidate();
         }
 
         void setContinuous(boolean enabled) {
@@ -186,18 +238,23 @@ public class IslandService extends Service {
 
             int alpha = (int) (115 + 140 * phase);
 
-            p.setColor((alpha << 24) | 0x00C8FF);
+            int color = redMode ? 0xFFFF2020 : 0xFF00C8FF;
+            int glow = redMode ? 0xFFFF2020 : 0xFF16BFFF;
+
+            p.setColor((alpha << 24) | (color & 0x00FFFFFF));
             p.setShadowLayer(
                     (3 + 4 * phase) * d,
-                    0, 0, 0xFF16BFFF
+                    0, 0, glow
             );
 
             c.drawCircle(x, y, radius, p);
 
             p.clearShadowLayer();
-            p.setColor(0xFFE7FAFF);
+            p.setColor(0xFFFFFFFF);
 
-            c.drawCircle(x, y, radius * 0.38f, p);
+            c.drawCircle(
+                    x, y, radius * 0.38f, p
+            );
         }
     }
 }
