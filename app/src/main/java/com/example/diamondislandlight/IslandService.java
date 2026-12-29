@@ -20,6 +20,7 @@ public class IslandService extends Service {
     private IslandView island;
     private boolean pulse = true;
     private boolean callActive = false;
+    private boolean notificationActive = false;
 
     private TelephonyManager telephonyManager;
 
@@ -27,41 +28,37 @@ public class IslandService extends Service {
             new PhoneStateListener() {
         @Override
         public void onCallStateChanged(int state, String number) {
-            super.onCallStateChanged(state, number);
-
             callActive = state != TelephonyManager.CALL_STATE_IDLE;
-
-            if (island != null) {
-                island.setRedMode(callActive);
-            }
+            updateRedMode();
         }
     };
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            if (island != null) {
-                island.notificationPulse();
-            }
+            notificationActive = i.getBooleanExtra("red", false);
+            updateRedMode();
         }
     };
+
+    private void updateRedMode() {
+        if (island != null) {
+            island.setRedMode(callActive || notificationActive);
+        }
+    }
 
     @Override
     public void onCreate() {
         super.onCreate();
 
-        registerReceiver(
-                receiver,
-                new IntentFilter(ACTION_NOTIFICATION),
-                Context.RECEIVER_NOT_EXPORTED
-        );
+        registerReceiver(receiver, new IntentFilter(ACTION_NOTIFICATION),
+                Context.RECEIVER_NOT_EXPORTED);
 
         telephonyManager =
                 (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
 
         if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-
             telephonyManager.listen(
                     phoneListener,
                     PhoneStateListener.LISTEN_CALL_STATE
@@ -110,7 +107,7 @@ public class IslandService extends Service {
 
         wm.addView(island, p);
         island.setContinuous(pulse);
-        island.setRedMode(callActive);
+        updateRedMode();
 
         return START_NOT_STICKY;
     }
@@ -122,7 +119,6 @@ public class IslandService extends Service {
 
     @Override
     public void onDestroy() {
-
         try {
             unregisterReceiver(receiver);
         } catch (Exception ignored) {}
@@ -175,10 +171,8 @@ public class IslandService extends Service {
 
         void setContinuous(boolean enabled) {
             continuous = enabled;
-
             if (enabled) startPulse();
             else stopAnimator();
-
             invalidate();
         }
 
@@ -188,7 +182,6 @@ public class IslandService extends Service {
 
         void startPulse() {
             stopAnimator();
-
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(650);
             animator.setRepeatMode(ValueAnimator.REVERSE);
@@ -196,12 +189,10 @@ public class IslandService extends Service {
                     continuous ? ValueAnimator.INFINITE : 7
             );
             animator.setInterpolator(new LinearInterpolator());
-
             animator.addUpdateListener(a -> {
                 phase = (float) a.getAnimatedValue();
                 invalidate();
             });
-
             animator.start();
         }
 
@@ -219,7 +210,6 @@ public class IslandService extends Service {
 
         @Override
         protected void onDraw(Canvas c) {
-
             float d = getResources().getDisplayMetrics().density;
             float w = getWidth();
             float h = getHeight();
@@ -227,34 +217,23 @@ public class IslandService extends Service {
             p.clearShadowLayer();
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF050609);
-
             c.drawRoundRect(0, 0, w, h, h / 2, h / 2, p);
 
             float x = w - 16 * d;
             float y = h / 2;
-
-            float radius = (lightSize * 0.7f
-                    + 0.8f * phase) * d;
-
+            float radius = (lightSize * 0.7f + 0.8f * phase) * d;
             int alpha = (int) (115 + 140 * phase);
 
             int color = redMode ? 0xFFFF2020 : 0xFF00C8FF;
             int glow = redMode ? 0xFFFF2020 : 0xFF16BFFF;
 
             p.setColor((alpha << 24) | (color & 0x00FFFFFF));
-            p.setShadowLayer(
-                    (3 + 4 * phase) * d,
-                    0, 0, glow
-            );
-
+            p.setShadowLayer((3 + 4 * phase) * d, 0, 0, glow);
             c.drawCircle(x, y, radius, p);
 
             p.clearShadowLayer();
             p.setColor(0xFFFFFFFF);
-
-            c.drawCircle(
-                    x, y, radius * 0.38f, p
-            );
+            c.drawCircle(x, y, radius * 0.38f, p);
         }
     }
 }
