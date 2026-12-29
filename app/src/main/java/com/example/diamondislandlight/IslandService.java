@@ -10,6 +10,7 @@ import android.animation.ValueAnimator;
 import android.view.animation.LinearInterpolator;
 import android.telephony.TelephonyManager;
 import android.telephony.PhoneStateListener;
+import android.provider.Settings;
 
 public class IslandService extends Service {
 
