@@ -18,6 +18,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".LockScreenActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+
         <service
             android:name=".IslandService"
             android:exported="false"/>
