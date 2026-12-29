@@ -51,8 +51,11 @@ public class IslandService extends Service {
     public void onCreate() {
         super.onCreate();
 
-        registerReceiver(receiver, new IntentFilter(ACTION_NOTIFICATION),
-                Context.RECEIVER_NOT_EXPORTED);
+        registerReceiver(
+                receiver,
+                new IntentFilter(ACTION_NOTIFICATION),
+                Context.RECEIVER_NOT_EXPORTED
+        );
 
         telephonyManager =
                 (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
@@ -97,7 +100,8 @@ public class IslandService extends Service {
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
                         PixelFormat.TRANSLUCENT
                 );
 
