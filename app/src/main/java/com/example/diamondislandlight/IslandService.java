@@ -23,7 +23,16 @@ public class IslandService extends Service {
     private boolean pulse = true;
     private boolean callActive = false;
     private boolean notificationActive = false;
+    private boolean musicPlaying = false;
     private boolean screenOn = true;
+
+    private String songTitle = "";
+    private String artistName = "";
+    private String notificationApp = "";
+    private String notificationTitle = "";
+    private String notificationText = "";
+    private String callNumber = "";
+    private String callStatus = "";
 
     private int savedX = 0;
     private int savedY = 0;
@@ -35,38 +44,101 @@ public class IslandService extends Service {
 
     private final PhoneStateListener phoneListener =
             new PhoneStateListener() {
+
         @Override
         public void onCallStateChanged(int state, String number) {
-            callActive = state != TelephonyManager.CALL_STATE_IDLE;
-            updateRedMode();
+
+            callActive =
+                    state != TelephonyManager.CALL_STATE_IDLE;
+
+            if (state == TelephonyManager.CALL_STATE_RINGING) {
+                callStatus = "Gelen arama";
+                callNumber = number == null ? "" : number;
+
+            } else if (state == TelephonyManager.CALL_STATE_OFFHOOK) {
+                callStatus = "Görüşme devam ediyor";
+
+            } else {
+                callStatus = "";
+                callNumber = "";
+            }
+
+            updateIsland();
         }
     };
 
-    private final BroadcastReceiver receiver = new BroadcastReceiver() {
+    private final BroadcastReceiver receiver =
+            new BroadcastReceiver() {
+
         @Override
         public void onReceive(Context c, Intent i) {
 
             String action = i.getAction();
 
             if (ACTION_NOTIFICATION.equals(action)) {
+
                 notificationActive =
                         i.getBooleanExtra("red", false);
-                updateRedMode();
+
+                musicPlaying =
+                        i.getBooleanExtra("music_playing", false);
+
+                songTitle =
+                        i.getStringExtra("song_title");
+
+                artistName =
+                        i.getStringExtra("artist_name");
+
+                notificationApp =
+                        i.getStringExtra("notification_app");
+
+                notificationTitle =
+                        i.getStringExtra("notification_title");
+
+                notificationText =
+                        i.getStringExtra("notification_text");
+
+                if (songTitle == null) songTitle = "";
+                if (artistName == null) artistName = "";
+                if (notificationApp == null) notificationApp = "";
+                if (notificationTitle == null) notificationTitle = "";
+                if (notificationText == null) notificationText = "";
+
+                updateIsland();
 
             } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+
                 screenOn = false;
                 hideIsland();
 
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+
                 screenOn = true;
                 showIsland();
             }
         }
     };
 
-    private void updateRedMode() {
+    private void updateIsland() {
         if (island != null) {
-            island.setRedMode(callActive || notificationActive);
+            island.setRedMode(
+                    callActive || notificationActive
+            );
+
+            island.setContent(
+                    callActive,
+                    musicPlaying,
+                    notificationActive,
+                    callStatus,
+                    callNumber,
+                    songTitle,
+                    artistName,
+                    notificationApp,
+                    notificationTitle,
+                    notificationText
+            );
+
+            updateIslandSize();
         }
     }
 
@@ -100,9 +172,11 @@ public class IslandService extends Service {
     }
 
     @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
+    public int onStartCommand(
+            Intent intent, int flags, int startId) {
 
         if (intent != null) {
+
             pulse = intent.getBooleanExtra("pulse", true);
 
             savedX = intent.getIntExtra("x", 0);
@@ -119,6 +193,35 @@ public class IslandService extends Service {
         return START_STICKY;
     }
 
+    private boolean isExpanded() {
+        return callActive || musicPlaying || notificationActive;
+    }
+
+    private void updateIslandSize() {
+
+        if (island == null || wm == null) return;
+
+        boolean expanded = isExpanded();
+
+        int width = expanded ? 280 : savedWidth;
+        int height = expanded ? 72 : savedHeight;
+
+        try {
+            WindowManager.LayoutParams params =
+                    (WindowManager.LayoutParams)
+                            island.getLayoutParams();
+
+            params.width = dp(width);
+            params.height = dp(height);
+
+            wm.updateViewLayout(island, params);
+
+        } catch (Exception ignored) {
+        }
+
+        island.invalidate();
+    }
+
     private void showIsland() {
 
         if (!screenOn || !Settings.canDrawOverlays(this)) {
@@ -132,10 +235,23 @@ public class IslandService extends Service {
         island = new IslandView(this);
         island.setLightSize(savedLight);
 
+        island.setContent(
+                callActive,
+                musicPlaying,
+                notificationActive,
+                callStatus,
+                callNumber,
+                songTitle,
+                artistName,
+                notificationApp,
+                notificationTitle,
+                notificationText
+        );
+
         WindowManager.LayoutParams p =
                 new WindowManager.LayoutParams(
-                        dp(savedWidth),
-                        dp(savedHeight),
+                        dp(isExpanded() ? 280 : savedWidth),
+                        dp(isExpanded() ? 72 : savedHeight),
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -152,14 +268,17 @@ public class IslandService extends Service {
         try {
             wm.addView(island, p);
             island.setContinuous(pulse);
-            updateRedMode();
+            updateIsland();
+
         } catch (Exception e) {
             island = null;
         }
     }
 
     private void hideIsland() {
+
         if (island != null) {
+
             island.stop();
 
             try {
@@ -171,8 +290,10 @@ public class IslandService extends Service {
     }
 
     private int dp(int value) {
-        return (int) (value *
-                getResources().getDisplayMetrics().density + 0.5f);
+        return (int) (
+                value *
+                getResources().getDisplayMetrics().density + 0.5f
+        );
     }
 
     @Override
@@ -201,7 +322,9 @@ public class IslandService extends Service {
 
     private class IslandView extends View {
 
-        Paint p = new Paint(3);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
         ValueAnimator animator;
 
         float phase = 0f;
@@ -209,6 +332,18 @@ public class IslandService extends Service {
 
         boolean continuous;
         boolean redMode = false;
+
+        boolean call;
+        boolean music;
+        boolean notification;
+
+        String callInfo = "";
+        String phoneInfo = "";
+        String titleInfo = "";
+        String artistInfo = "";
+        String appInfo = "";
+        String notificationTitleInfo = "";
+        String notificationTextInfo = "";
 
         IslandView(Context c) {
             super(c);
@@ -224,7 +359,37 @@ public class IslandService extends Service {
             invalidate();
         }
 
+        void setContent(
+                boolean c,
+                boolean m,
+                boolean n,
+                String callStatus,
+                String number,
+                String song,
+                String artist,
+                String app,
+                String notificationTitle,
+                String notificationMessage) {
+
+            call = c;
+            music = m;
+            notification = n;
+
+            callInfo = callStatus == null ? "" : callStatus;
+            phoneInfo = number == null ? "" : number;
+            titleInfo = song == null ? "" : song;
+            artistInfo = artist == null ? "" : artist;
+            appInfo = app == null ? "" : app;
+            notificationTitleInfo =
+                    notificationTitle == null ? "" : notificationTitle;
+            notificationTextInfo =
+                    notificationMessage == null ? "" : notificationMessage;
+
+            invalidate();
+        }
+
         void setContinuous(boolean enabled) {
+
             continuous = enabled;
 
             if (enabled) {
@@ -237,14 +402,19 @@ public class IslandService extends Service {
         }
 
         void startPulse() {
+
             stopAnimator();
 
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(650);
             animator.setRepeatMode(ValueAnimator.REVERSE);
+
             animator.setRepeatCount(
-                    continuous ? ValueAnimator.INFINITE : 7
+                    continuous
+                            ? ValueAnimator.INFINITE
+                            : 7
             );
+
             animator.setInterpolator(new LinearInterpolator());
 
             animator.addUpdateListener(a -> {
@@ -256,6 +426,7 @@ public class IslandService extends Service {
         }
 
         void stopAnimator() {
+
             if (animator != null) {
                 animator.cancel();
                 animator = null;
@@ -268,23 +439,65 @@ public class IslandService extends Service {
             stopAnimator();
         }
 
+        private void drawText(
+                Canvas c,
+                String text,
+                float x,
+                float y,
+                float size,
+                int color) {
+
+            if (text == null || text.isEmpty()) return;
+
+            textPaint.setColor(color);
+            textPaint.setTextSize(size);
+            textPaint.setTypeface(Typeface.create(
+                    "sans-serif-medium",
+                    Typeface.NORMAL
+            ));
+
+            String display = text;
+
+            float maxWidth = getWidth() - x - 38 * getResources()
+                    .getDisplayMetrics().density;
+
+            while (display.length() > 1 &&
+                    textPaint.measureText(display) > maxWidth) {
+
+                display = display.substring(
+                        0, display.length() - 1
+                );
+            }
+
+            if (!display.equals(text)) {
+                display = display.trim() + "...";
+            }
+
+            c.drawText(display, x, y, textPaint);
+        }
+
         @Override
         protected void onDraw(Canvas c) {
+
+            super.onDraw(c);
 
             float d = getResources().getDisplayMetrics().density;
             float w = getWidth();
             float h = getHeight();
+
+            boolean expanded = isExpanded();
 
             p.clearShadowLayer();
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF050609);
 
             c.drawRoundRect(
-                    0, 0, w, h, h / 2, h / 2, p
+                    0, 0, w, h,
+                    h / 2, h / 2, p
             );
 
-            float x = w - 16 * d;
-            float y = h / 2;
+            float lightX = w - 16 * d;
+            float lightY = expanded ? h / 2 : h / 2;
 
             float radius =
                     (lightSize * 0.7f + 0.8f * phase) * d;
@@ -292,27 +505,108 @@ public class IslandService extends Service {
             int alpha = (int) (115 + 140 * phase);
 
             int color = redMode
-                    ? 0xFFFF2020 : 0xFF00C8FF;
+                    ? 0xFFFF2020
+                    : 0xFF00C8FF;
 
             int glow = redMode
-                    ? 0xFFFF2020 : 0xFF16BFFF;
+                    ? 0xFFFF2020
+                    : 0xFF16BFFF;
 
             p.setColor(
-                    (alpha << 24) | (color & 0x00FFFFFF)
+                    (alpha << 24) |
+                    (color & 0x00FFFFFF)
             );
 
             p.setShadowLayer(
-                    (3 + 4 * phase) * d, 0, 0, glow
+                    (3 + 4 * phase) * d,
+                    0, 0, glow
             );
 
-            c.drawCircle(x, y, radius, p);
+            c.drawCircle(
+                    lightX,
+                    lightY,
+                    radius,
+                    p
+            );
 
             p.clearShadowLayer();
             p.setColor(0xFFFFFFFF);
 
             c.drawCircle(
-                    x, y, radius * 0.38f, p
+                    lightX,
+                    lightY,
+                    radius * 0.38f,
+                    p
             );
+
+            if (!expanded) return;
+
+            float textX = 18 * d;
+
+            if (call) {
+
+                drawText(
+                        c,
+                        callInfo,
+                        textX,
+                        27 * d,
+                        13 * d,
+                        Color.WHITE
+                );
+
+                drawText(
+                        c,
+                        phoneInfo,
+                        textX,
+                        48 * d,
+                        11 * d,
+                        0xFFBFC7D5
+                );
+
+            } else if (music) {
+
+                drawText(
+                        c,
+                        titleInfo.isEmpty()
+                                ? "Müzik çalıyor"
+                                : titleInfo,
+                        textX,
+                        27 * d,
+                        13 * d,
+                        Color.WHITE
+                );
+
+                drawText(
+                        c,
+                        artistInfo,
+                        textX,
+                        48 * d,
+                        11 * d,
+                        0xFFBFC7D5
+                );
+
+            } else if (notification) {
+
+                drawText(
+                        c,
+                        notificationTitleInfo.isEmpty()
+                                ? appInfo
+                                : notificationTitleInfo,
+                        textX,
+                        27 * d,
+                        13 * d,
+                        Color.WHITE
+                );
+
+                drawText(
+                        c,
+                        notificationTextInfo,
+                        textX,
+                        48 * d,
+                        11 * d,
+                        0xFFBFC7D5
+                );
+            }
         }
     }
 }
