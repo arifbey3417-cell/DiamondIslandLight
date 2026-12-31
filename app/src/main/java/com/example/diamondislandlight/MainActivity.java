@@ -43,13 +43,16 @@ public class MainActivity extends Activity {
         info.setText("Işıklı adanın konumunu ve boyutunu kendin ayarla.");
         info.setTextColor(0xFFCDD5E5);
         info.setTextSize(15);
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
+
+        LinearLayout.LayoutParams ip =
+                new LinearLayout.LayoutParams(-1, -2);
         ip.topMargin = 15;
         root.addView(info, ip);
 
         Button permission = new Button(this);
         permission.setText("EKRAN ÜZERİNDE GÖSTERİM İZNİ");
         root.addView(permission);
+
         permission.setOnClickListener(v ->
                 startActivity(new Intent(
                         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -60,6 +63,7 @@ public class MainActivity extends Activity {
         Button notif = new Button(this);
         notif.setText("BİLDİRİM ERİŞİMİNİ AÇ");
         root.addView(notif);
+
         notif.setOnClickListener(v ->
                 startActivity(new Intent(
                         "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"
@@ -92,17 +96,25 @@ public class MainActivity extends Activity {
         Button show = new Button(this);
         show.setText("IŞIKLI ADAYI GÖSTER");
         root.addView(show);
+
         show.setOnClickListener(v -> {
+
             if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Önce ekran gösterim iznini verin.",
-                        Toast.LENGTH_LONG).show();
+                Toast.makeText(
+                        this,
+                        "Önce ekran gösterim iznini verin.",
+                        Toast.LENGTH_LONG
+                ).show();
                 return;
             }
 
             if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
                     != PackageManager.PERMISSION_GRANTED) {
+
                 requestPermissions(
-                        new String[]{Manifest.permission.READ_PHONE_STATE},
+                        new String[]{
+                                Manifest.permission.READ_PHONE_STATE
+                        },
                         PHONE_PERMISSION_REQUEST
                 );
                 return;
@@ -112,9 +124,23 @@ public class MainActivity extends Activity {
             sendSettings();
         });
 
+        // Kilit ekranı test butonu
+        Button lockTest = new Button(this);
+        lockTest.setText("KİLİT EKRANI TEST ET");
+        root.addView(lockTest);
+
+        lockTest.setOnClickListener(v -> {
+            Intent test = new Intent(
+                    MainActivity.this,
+                    LockScreenActivity.class
+            );
+            startActivity(test);
+        });
+
         Button hide = new Button(this);
         hide.setText("IŞIKLI ADAYI KAPAT");
         root.addView(hide);
+
         hide.setOnClickListener(v -> {
             prefs.edit().putBoolean("active", false).apply();
             stopService(new Intent(this, IslandService.class));
@@ -123,6 +149,7 @@ public class MainActivity extends Activity {
         Button reset = new Button(this);
         reset.setText("VARSAYILAN AYARLARA DÖN");
         root.addView(reset);
+
         reset.setOnClickListener(v -> {
             prefs.edit()
                     .putInt("x", DEF_X)
@@ -139,26 +166,41 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(
-            int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+            int requestCode,
+            String[] permissions,
+            int[] grantResults) {
+
+        super.onRequestPermissionsResult(
+                requestCode, permissions, grantResults
+        );
 
         if (requestCode == PHONE_PERMISSION_REQUEST
                 && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+
             prefs.edit().putBoolean("active", true).apply();
             sendSettings();
+
         } else if (requestCode == PHONE_PERMISSION_REQUEST) {
-            Toast.makeText(this,
+
+            Toast.makeText(
+                    this,
                     "Arama durumunu algılamak için telefon izni gerekli.",
-                    Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG
+            ).show();
         }
     }
 
     private void addControl(
-            LinearLayout root, String title, String key,
-            int min, int max, int def) {
+            LinearLayout root,
+            String title,
+            String key,
+            int min,
+            int max,
+            int def) {
 
         int value = prefs.getInt(key, def);
+
         TextView label = new TextView(this);
         label.setText(title + ": " + value);
         label.setTextColor(0xFFFFFFFF);
@@ -170,34 +212,49 @@ public class MainActivity extends Activity {
         bar.setProgress(value - min);
         root.addView(bar);
 
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        bar.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+
             @Override
             public void onProgressChanged(
-                    SeekBar seekBar, int progress, boolean fromUser) {
+                    SeekBar seekBar,
+                    int progress,
+                    boolean fromUser) {
+
                 int newValue = min + progress;
                 label.setText(title + ": " + newValue);
+
                 if (fromUser) {
                     prefs.edit().putInt(key, newValue).apply();
-                    if (prefs.getBoolean("active", false)) sendSettings();
+
+                    if (prefs.getBoolean("active", false)) {
+                        sendSettings();
+                    }
                 }
             }
 
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
         });
     }
 
     private void sendSettings() {
+
         if (!Settings.canDrawOverlays(this)) return;
         if (!prefs.getBoolean("active", false)) return;
 
         Intent s = new Intent(this, IslandService.class);
+
         s.putExtra("pulse", pulse.isChecked());
         s.putExtra("x", prefs.getInt("x", DEF_X));
         s.putExtra("y", prefs.getInt("y", DEF_Y));
         s.putExtra("w", prefs.getInt("w", DEF_W));
         s.putExtra("h", prefs.getInt("h", DEF_H));
         s.putExtra("light", prefs.getInt("light", DEF_LIGHT));
+
         startService(s);
     }
 }
