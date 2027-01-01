@@ -3,6 +3,7 @@ package com.example.diamondislandlight;
 
 import android.app.Service;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
@@ -28,9 +29,12 @@ public class IslandService extends Service {
 
     private String songTitle = "";
     private String artistName = "";
+    private String musicPackage = "";
+
     private String notificationApp = "";
     private String notificationTitle = "";
     private String notificationText = "";
+
     private String callNumber = "";
     private String callStatus = "";
 
@@ -85,12 +89,21 @@ public class IslandService extends Service {
 
                 songTitle = i.getStringExtra("song_title");
                 artistName = i.getStringExtra("artist_name");
-                notificationApp = i.getStringExtra("notification_app");
-                notificationTitle = i.getStringExtra("notification_title");
-                notificationText = i.getStringExtra("notification_text");
+                musicPackage = i.getStringExtra("music_package");
+
+                notificationApp =
+                        i.getStringExtra("notification_app");
+
+                notificationTitle =
+                        i.getStringExtra("notification_title");
+
+                notificationText =
+                        i.getStringExtra("notification_text");
 
                 if (songTitle == null) songTitle = "";
                 if (artistName == null) artistName = "";
+                if (musicPackage == null) musicPackage = "";
+
                 if (notificationApp == null) notificationApp = "";
                 if (notificationTitle == null) notificationTitle = "";
                 if (notificationText == null) notificationText = "";
@@ -155,7 +168,7 @@ public class IslandService extends Service {
 
         if (checkSelfPermission(
                 android.Manifest.permission.READ_PHONE_STATE)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                == PackageManager.PERMISSION_GRANTED) {
 
             telephonyManager.listen(
                     phoneListener,
@@ -216,6 +229,47 @@ public class IslandService extends Service {
         island.invalidate();
     }
 
+    private void openActiveApp() {
+
+        String packageName = "";
+
+        // Müzik çalıyorsa önce müzik uygulamasını aç.
+        if (musicPlaying && !musicPackage.isEmpty()) {
+
+            packageName = musicPackage;
+
+        } else if (!notificationApp.isEmpty()) {
+
+            // Müzik çalmıyorsa son bildirim uygulamasını aç.
+            packageName = notificationApp;
+
+        } else if (!musicPackage.isEmpty()) {
+
+            packageName = musicPackage;
+        }
+
+        if (packageName.isEmpty()) return;
+
+        try {
+
+            Intent launchIntent =
+                    getPackageManager()
+                            .getLaunchIntentForPackage(packageName);
+
+            if (launchIntent != null) {
+
+                launchIntent.addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                );
+
+                startActivity(launchIntent);
+            }
+
+        } catch (Exception ignored) {
+        }
+    }
+
     private void showIsland() {
 
         if (!screenOn || !Settings.canDrawOverlays(this)) {
@@ -242,13 +296,19 @@ public class IslandService extends Service {
                 notificationText
         );
 
+        // Kapsüle dokunulduğunda aktif uygulamayı aç.
+        island.setClickable(true);
+
+        island.setOnClickListener(v -> {
+            openActiveApp();
+        });
+
         WindowManager.LayoutParams p =
                 new WindowManager.LayoutParams(
                         dp(isExpanded() ? 190 : savedWidth),
                         dp(isExpanded() ? 48 : savedHeight),
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
