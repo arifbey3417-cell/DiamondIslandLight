@@ -83,20 +83,11 @@ public class IslandService extends Service {
                 musicPlaying =
                         i.getBooleanExtra("music_playing", false);
 
-                songTitle =
-                        i.getStringExtra("song_title");
-
-                artistName =
-                        i.getStringExtra("artist_name");
-
-                notificationApp =
-                        i.getStringExtra("notification_app");
-
-                notificationTitle =
-                        i.getStringExtra("notification_title");
-
-                notificationText =
-                        i.getStringExtra("notification_text");
+                songTitle = i.getStringExtra("song_title");
+                artistName = i.getStringExtra("artist_name");
+                notificationApp = i.getStringExtra("notification_app");
+                notificationTitle = i.getStringExtra("notification_title");
+                notificationText = i.getStringExtra("notification_text");
 
                 if (songTitle == null) songTitle = "";
                 if (artistName == null) artistName = "";
@@ -120,7 +111,9 @@ public class IslandService extends Service {
     };
 
     private void updateIsland() {
+
         if (island != null) {
+
             island.setRedMode(
                     callActive || notificationActive
             );
@@ -203,10 +196,11 @@ public class IslandService extends Service {
 
         boolean expanded = isExpanded();
 
-        int width = expanded ? 280 : savedWidth;
-        int height = expanded ? 72 : savedHeight;
+        int width = expanded ? 190 : savedWidth;
+        int height = expanded ? 48 : savedHeight;
 
         try {
+
             WindowManager.LayoutParams params =
                     (WindowManager.LayoutParams)
                             island.getLayoutParams();
@@ -250,8 +244,8 @@ public class IslandService extends Service {
 
         WindowManager.LayoutParams p =
                 new WindowManager.LayoutParams(
-                        dp(isExpanded() ? 280 : savedWidth),
-                        dp(isExpanded() ? 72 : savedHeight),
+                        dp(isExpanded() ? 190 : savedWidth),
+                        dp(isExpanded() ? 48 : savedHeight),
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -266,6 +260,7 @@ public class IslandService extends Service {
         p.y = dp(savedY);
 
         try {
+
             wm.addView(island, p);
             island.setContinuous(pulse);
             updateIsland();
@@ -380,8 +375,10 @@ public class IslandService extends Service {
             titleInfo = song == null ? "" : song;
             artistInfo = artist == null ? "" : artist;
             appInfo = app == null ? "" : app;
+
             notificationTitleInfo =
                     notificationTitle == null ? "" : notificationTitle;
+
             notificationTextInfo =
                     notificationMessage == null ? "" : notificationMessage;
 
@@ -497,7 +494,7 @@ public class IslandService extends Service {
             );
 
             float lightX = w - 16 * d;
-            float lightY = expanded ? h / 2 : h / 2;
+            float lightY = h / 2;
 
             float radius =
                     (lightSize * 0.7f + 0.8f * phase) * d;
@@ -549,8 +546,8 @@ public class IslandService extends Service {
                         c,
                         callInfo,
                         textX,
-                        27 * d,
-                        13 * d,
+                        21 * d,
+                        11 * d,
                         Color.WHITE
                 );
 
@@ -558,8 +555,8 @@ public class IslandService extends Service {
                         c,
                         phoneInfo,
                         textX,
-                        48 * d,
-                        11 * d,
+                        37 * d,
+                        9 * d,
                         0xFFBFC7D5
                 );
 
@@ -571,8 +568,8 @@ public class IslandService extends Service {
                                 ? "Müzik çalıyor"
                                 : titleInfo,
                         textX,
-                        27 * d,
-                        13 * d,
+                        21 * d,
+                        11 * d,
                         Color.WHITE
                 );
 
@@ -580,8 +577,8 @@ public class IslandService extends Service {
                         c,
                         artistInfo,
                         textX,
-                        48 * d,
-                        11 * d,
+                        37 * d,
+                        9 * d,
                         0xFFBFC7D5
                 );
 
@@ -593,8 +590,8 @@ public class IslandService extends Service {
                                 ? appInfo
                                 : notificationTitleInfo,
                         textX,
-                        27 * d,
-                        13 * d,
+                        21 * d,
+                        11 * d,
                         Color.WHITE
                 );
 
@@ -602,8 +599,8 @@ public class IslandService extends Service {
                         c,
                         notificationTextInfo,
                         textX,
-                        48 * d,
-                        11 * d,
+                        37 * d,
+                        9 * d,
                         0xFFBFC7D5
                 );
             }
