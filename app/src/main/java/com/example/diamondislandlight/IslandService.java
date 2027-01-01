@@ -334,15 +334,17 @@ public class IslandService extends Service {
                         dp(isExpanded() ? 190 : savedWidth),
                         dp(isExpanded() ? 48 : savedHeight),
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                         PixelFormat.TRANSLUCENT
                 );
 
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         p.x = dp(savedX);
 
-        // Dikey konum ayarı
-        p.y = dp(savedY + 100);
+        // Negatif değerler kapsülü yukarı taşır.
+        p.y = dp(savedY);
 
         try {
 
