@@ -26,6 +26,8 @@ public class IslandNotificationListener extends NotificationListenerService {
     private String songTitle = "";
     private String artistName = "";
     private String musicPackage = "";
+    private String lastMusicPackage = "";
+    private String lastNotificationPackage = "";
 
     private final MediaController.Callback mediaCallback =
             new MediaController.Callback() {
@@ -65,6 +67,15 @@ public class IslandNotificationListener extends NotificationListenerService {
 
         mediaManager = (MediaSessionManager)
                 getSystemService(MEDIA_SESSION_SERVICE);
+
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("island_settings", MODE_PRIVATE);
+
+        lastMusicPackage =
+                prefs.getString("last_music_package", "");
+
+        lastNotificationPackage =
+                prefs.getString("last_notification_app", "");
 
         try {
             mediaManager.addOnActiveSessionsChangedListener(
@@ -108,22 +119,42 @@ public class IslandNotificationListener extends NotificationListenerService {
 
         Bundle extras = sbn.getNotification().extras;
 
-        String title = extras.getCharSequence(
+        CharSequence titleValue = extras.getCharSequence(
                 android.app.Notification.EXTRA_TITLE,
                 ""
-        ).toString();
+        );
 
-        String message = extras.getCharSequence(
+        CharSequence messageValue = extras.getCharSequence(
                 android.app.Notification.EXTRA_TEXT,
                 ""
-        ).toString();
+        );
+
+        String title = titleValue == null
+                ? ""
+                : titleValue.toString();
+
+        String message = messageValue == null
+                ? ""
+                : messageValue.toString();
 
         String appName = sbn.getPackageName();
 
+        lastNotificationPackage = appName;
+
         activeNotifications.put(
                 getNotificationKey(sbn),
-                new String[]{appName, title, message}
+                new String[]{
+                        appName,
+                        title,
+                        message,
+                        String.valueOf(sbn.getPostTime())
+                }
         );
+
+        getSharedPreferences("island_settings", MODE_PRIVATE)
+                .edit()
+                .putString("last_notification_app", appName)
+                .apply();
     }
 
     private String getNotificationKey(StatusBarNotification sbn) {
@@ -200,9 +231,21 @@ public class IslandNotificationListener extends NotificationListenerService {
             }
 
             musicPlaying = playing;
+
+            if (playing && !newPackage.isEmpty()) {
+                musicPackage = newPackage;
+                lastMusicPackage = newPackage;
+
+                getSharedPreferences(
+                        "island_settings",
+                        MODE_PRIVATE
+                ).edit()
+                        .putString("last_music_package", newPackage)
+                        .apply();
+            }
+
             songTitle = newTitle == null ? "" : newTitle;
             artistName = newArtist == null ? "" : newArtist;
-            musicPackage = newPackage == null ? "" : newPackage;
 
             sendIslandState();
 
@@ -211,7 +254,6 @@ public class IslandNotificationListener extends NotificationListenerService {
             musicPlaying = false;
             songTitle = "";
             artistName = "";
-            musicPackage = "";
 
             sendIslandState();
         }
@@ -222,23 +264,46 @@ public class IslandNotificationListener extends NotificationListenerService {
         boolean red =
                 !activeNotifications.isEmpty() || musicPlaying;
 
-        String appName = "";
+        String appName = lastNotificationPackage;
         String notificationTitle = "";
         String notificationText = "";
 
-        if (!activeNotifications.isEmpty()) {
+        long latestTime = -1;
 
-            String[] latest = null;
+        for (String[] data : activeNotifications.values()) {
 
-            for (String[] data : activeNotifications.values()) {
-                latest = data;
+            long postTime = -1;
+
+            try {
+                postTime = Long.parseLong(data[3]);
+            } catch (Exception ignored) {
             }
 
-            if (latest != null) {
-                appName = latest[0];
-                notificationTitle = latest[1];
-                notificationText = latest[2];
+            if (postTime >= latestTime) {
+                latestTime = postTime;
+                appName = data[0];
+                notificationTitle = data[1];
+                notificationText = data[2];
             }
+        }
+
+        if (appName == null || appName.isEmpty()) {
+            appName = lastNotificationPackage;
+        }
+
+        String savedMusicPackage = musicPackage;
+
+        if (savedMusicPackage == null ||
+                savedMusicPackage.isEmpty()) {
+            savedMusicPackage = lastMusicPackage;
+        }
+
+        if (savedMusicPackage == null) {
+            savedMusicPackage = "";
+        }
+
+        if (appName == null) {
+            appName = "";
         }
 
         getSharedPreferences("island_settings", MODE_PRIVATE)
@@ -247,7 +312,7 @@ public class IslandNotificationListener extends NotificationListenerService {
                 .putBoolean("music_playing", musicPlaying)
                 .putString("song_title", songTitle)
                 .putString("artist_name", artistName)
-                .putString("music_package", musicPackage)
+                .putString("music_package", savedMusicPackage)
                 .putString("notification_app", appName)
                 .putString("notification_title", notificationTitle)
                 .putString("notification_text", notificationText)
@@ -260,7 +325,7 @@ public class IslandNotificationListener extends NotificationListenerService {
         i.putExtra("music_playing", musicPlaying);
         i.putExtra("song_title", songTitle);
         i.putExtra("artist_name", artistName);
-        i.putExtra("music_package", musicPackage);
+        i.putExtra("music_package", savedMusicPackage);
         i.putExtra("notification_app", appName);
         i.putExtra("notification_title", notificationTitle);
         i.putExtra("notification_text", notificationText);
