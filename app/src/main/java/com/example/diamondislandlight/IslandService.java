@@ -313,17 +313,40 @@ public class IslandService extends Service {
                 notificationText
         );
 
+        // Doğrudan dokunma olaylarını yakala.
         island.setClickable(true);
 
-        island.setOnClickListener(v -> {
+        island.setOnTouchListener((v, event) -> {
 
-            Toast.makeText(
-                    IslandService.this,
-                    "Diamond Island dokunmayı algıladı!",
-                    Toast.LENGTH_SHORT
-            ).show();
+            switch (event.getAction()) {
 
-            openActiveApp();
+                case MotionEvent.ACTION_DOWN:
+
+                    island.setAlpha(0.65f);
+                    return true;
+
+                case MotionEvent.ACTION_UP:
+
+                    island.setAlpha(1f);
+
+                    Toast.makeText(
+                            IslandService.this,
+                            "Diamond Island dokunmayı algıladı!",
+                            Toast.LENGTH_SHORT
+                    ).show();
+
+                    island.performClick();
+                    openActiveApp();
+
+                    return true;
+
+                case MotionEvent.ACTION_CANCEL:
+
+                    island.setAlpha(1f);
+                    return true;
+            }
+
+            return true;
         });
 
         WindowManager.LayoutParams p =
@@ -426,6 +449,12 @@ public class IslandService extends Service {
         IslandView(Context c) {
             super(c);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
         }
 
         void setLightSize(int size) {
