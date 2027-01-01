@@ -25,6 +25,7 @@ public class IslandNotificationListener extends NotificationListenerService {
 
     private String songTitle = "";
     private String artistName = "";
+    private String musicPackage = "";
 
     private final MediaController.Callback mediaCallback =
             new MediaController.Callback() {
@@ -159,6 +160,7 @@ public class IslandNotificationListener extends NotificationListenerService {
             boolean playing = false;
             String newTitle = "";
             String newArtist = "";
+            String newPackage = "";
 
             for (MediaController controller : controllers) {
 
@@ -169,11 +171,13 @@ public class IslandNotificationListener extends NotificationListenerService {
                                 PlaybackState.STATE_PLAYING) {
 
                     playing = true;
+                    newPackage = controller.getPackageName();
 
                     MediaMetadata metadata =
                             controller.getMetadata();
 
                     if (metadata != null) {
+
                         newTitle = metadata.getString(
                                 MediaMetadata.METADATA_KEY_TITLE
                         );
@@ -184,6 +188,7 @@ public class IslandNotificationListener extends NotificationListenerService {
 
                         if (newArtist == null ||
                                 newArtist.isEmpty()) {
+
                             newArtist = metadata.getString(
                                     MediaMetadata.METADATA_KEY_ALBUM_ARTIST
                             );
@@ -197,13 +202,17 @@ public class IslandNotificationListener extends NotificationListenerService {
             musicPlaying = playing;
             songTitle = newTitle == null ? "" : newTitle;
             artistName = newArtist == null ? "" : newArtist;
+            musicPackage = newPackage == null ? "" : newPackage;
 
             sendIslandState();
 
         } catch (SecurityException ignored) {
+
             musicPlaying = false;
             songTitle = "";
             artistName = "";
+            musicPackage = "";
+
             sendIslandState();
         }
     }
@@ -238,6 +247,7 @@ public class IslandNotificationListener extends NotificationListenerService {
                 .putBoolean("music_playing", musicPlaying)
                 .putString("song_title", songTitle)
                 .putString("artist_name", artistName)
+                .putString("music_package", musicPackage)
                 .putString("notification_app", appName)
                 .putString("notification_title", notificationTitle)
                 .putString("notification_text", notificationText)
@@ -250,6 +260,7 @@ public class IslandNotificationListener extends NotificationListenerService {
         i.putExtra("music_playing", musicPlaying);
         i.putExtra("song_title", songTitle);
         i.putExtra("artist_name", artistName);
+        i.putExtra("music_package", musicPackage);
         i.putExtra("notification_app", appName);
         i.putExtra("notification_title", notificationTitle);
         i.putExtra("notification_text", notificationText);
