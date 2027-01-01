@@ -69,21 +69,19 @@ public class LockScreenActivity extends Activity {
                         musicPlaying
                 );
 
-                songTitle = intent.getStringExtra("song_title") != null
-                        ? intent.getStringExtra("song_title") : songTitle;
+                String value;
 
-                artistName = intent.getStringExtra("artist_name") != null
-                        ? intent.getStringExtra("artist_name") : artistName;
+                value = intent.getStringExtra("song_title");
+                if (value != null) songTitle = value;
 
-                notificationTitle =
-                        intent.getStringExtra("notification_title") != null
-                        ? intent.getStringExtra("notification_title")
-                        : notificationTitle;
+                value = intent.getStringExtra("artist_name");
+                if (value != null) artistName = value;
 
-                notificationText =
-                        intent.getStringExtra("notification_text") != null
-                        ? intent.getStringExtra("notification_text")
-                        : notificationText;
+                value = intent.getStringExtra("notification_title");
+                if (value != null) notificationTitle = value;
+
+                value = intent.getStringExtra("notification_text");
+                if (value != null) notificationText = value;
 
                 islandView.invalidate();
             }
@@ -123,7 +121,9 @@ public class LockScreenActivity extends Activity {
     protected void onDestroy() {
 
         if (receiver != null) {
-            unregisterReceiver(receiver);
+            try {
+                unregisterReceiver(receiver);
+            } catch (Exception ignored) {}
         }
 
         if (islandView != null) {
@@ -143,6 +143,7 @@ public class LockScreenActivity extends Activity {
 
         IslandView() {
             super(LockScreenActivity.this);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
             startPulse();
         }
 
@@ -168,14 +169,29 @@ public class LockScreenActivity extends Activity {
             }
         }
 
+        private String shortText(String value, int max) {
+
+            if (value == null) return "";
+
+            value = value.trim();
+
+            if (value.length() > max) {
+                return value.substring(0, max - 3) + "...";
+            }
+
+            return value;
+        }
+
         private void drawText(
                 Canvas canvas,
                 String value,
                 float x,
                 float y,
                 float size,
-                int color
+                int color,
+                float maxWidth
         ) {
+
             if (value == null || value.trim().isEmpty()) {
                 return;
             }
@@ -188,26 +204,22 @@ public class LockScreenActivity extends Activity {
                     Typeface.NORMAL
             ));
 
-            paint.setTextAlign(Paint.Align.LEFT);
+            String display = value.trim();
 
-            canvas.drawText(
-                    value,
-                    x,
-                    y,
-                    paint
-            );
-        }
+            while (display.length() > 1 &&
+                    paint.measureText(display) > maxWidth) {
 
-        private String shortText(String value, int max) {
-            if (value == null) return "";
-
-            value = value.trim();
-
-            if (value.length() > max) {
-                return value.substring(0, max - 3) + "...";
+                display = display.substring(
+                        0,
+                        display.length() - 1
+                );
             }
 
-            return value;
+            if (!display.equals(value.trim())) {
+                display = display.trim() + "...";
+            }
+
+            canvas.drawText(display, x, y, paint);
         }
 
         @Override
@@ -218,14 +230,15 @@ public class LockScreenActivity extends Activity {
                     .getDisplayMetrics().density;
 
             boolean hasMusic = musicPlaying;
+
             boolean hasNotification =
                     !notificationTitle.isEmpty()
                     || !notificationText.isEmpty();
 
             boolean expanded = hasMusic || hasNotification;
 
-            float width = expanded ? 280 * d : 125 * d;
-            float height = expanded ? 72 * d : 32 * d;
+            float width = expanded ? 190 * d : 125 * d;
+            float height = expanded ? 48 * d : 32 * d;
 
             float left = (getWidth() - width) / 2;
             float top = 8 * d;
@@ -247,12 +260,12 @@ public class LockScreenActivity extends Activity {
                     ? Color.rgb(255, 32, 32)
                     : Color.rgb(0, 200, 255);
 
-            float ledX = left + width - 16 * d;
+            float ledX = left + width - 13 * d;
             float ledY = top + height / 2;
 
             paint.setColor(ledColor);
             paint.setShadowLayer(
-                    (4f + phase * 4f) * d,
+                    (3f + phase * 3f) * d,
                     0,
                     0,
                     ledColor
@@ -261,7 +274,7 @@ public class LockScreenActivity extends Activity {
             canvas.drawCircle(
                     ledX,
                     ledY,
-                    (3f + phase) * d,
+                    (2.5f + phase * 0.8f) * d,
                     paint
             );
 
@@ -269,7 +282,8 @@ public class LockScreenActivity extends Activity {
 
             if (expanded) {
 
-                float textX = left + 18 * d;
+                float textX = left + 12 * d;
+                float maxWidth = width - 38 * d;
 
                 if (hasMusic) {
 
@@ -277,27 +291,32 @@ public class LockScreenActivity extends Activity {
                             canvas,
                             "ŞİMDİ ÇALIYOR",
                             textX,
-                            top + 25 * d,
-                            9 * d,
-                            Color.rgb(0, 200, 255)
+                            top + 18 * d,
+                            8 * d,
+                            Color.rgb(0, 200, 255),
+                            maxWidth
                     );
 
                     drawText(
                             canvas,
-                            shortText(songTitle, 28),
+                            songTitle.isEmpty()
+                                    ? "Müzik çalıyor"
+                                    : songTitle,
                             textX,
-                            top + 43 * d,
-                            12 * d,
-                            Color.WHITE
-                    );
-
-                    drawText(
-                            canvas,
-                            shortText(artistName, 30),
-                            textX,
-                            top + 59 * d,
+                            top + 31 * d,
                             10 * d,
-                            Color.LTGRAY
+                            Color.WHITE,
+                            maxWidth
+                    );
+
+                    drawText(
+                            canvas,
+                            artistName,
+                            textX,
+                            top + 42 * d,
+                            8 * d,
+                            Color.LTGRAY,
+                            maxWidth
                     );
 
                 } else if (hasNotification) {
@@ -306,27 +325,30 @@ public class LockScreenActivity extends Activity {
                             canvas,
                             "BİLDİRİM",
                             textX,
-                            top + 25 * d,
-                            9 * d,
-                            Color.rgb(255, 70, 70)
+                            top + 18 * d,
+                            8 * d,
+                            Color.rgb(255, 70, 70),
+                            maxWidth
                     );
 
                     drawText(
                             canvas,
-                            shortText(notificationTitle, 30),
+                            notificationTitle,
                             textX,
-                            top + 43 * d,
-                            12 * d,
-                            Color.WHITE
-                    );
-
-                    drawText(
-                            canvas,
-                            shortText(notificationText, 34),
-                            textX,
-                            top + 59 * d,
+                            top + 31 * d,
                             10 * d,
-                            Color.LTGRAY
+                            Color.WHITE,
+                            maxWidth
+                    );
+
+                    drawText(
+                            canvas,
+                            notificationText,
+                            textX,
+                            top + 42 * d,
+                            8 * d,
+                            Color.LTGRAY,
+                            maxWidth
                     );
                 }
             }
