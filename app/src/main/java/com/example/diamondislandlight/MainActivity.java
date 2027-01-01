@@ -124,19 +124,6 @@ public class MainActivity extends Activity {
             sendSettings();
         });
 
-        // Kilit ekranı test butonu
-        Button lockTest = new Button(this);
-        lockTest.setText("KİLİT EKRANI TEST ET");
-        root.addView(lockTest);
-
-        lockTest.setOnClickListener(v -> {
-            Intent test = new Intent(
-                    MainActivity.this,
-                    LockScreenActivity.class
-            );
-            startActivity(test);
-        });
-
         Button hide = new Button(this);
         hide.setText("IŞIKLI ADAYI KAPAT");
         root.addView(hide);
