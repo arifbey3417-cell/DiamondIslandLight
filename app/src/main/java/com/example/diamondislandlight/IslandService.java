@@ -12,6 +12,7 @@ import android.view.animation.LinearInterpolator;
 import android.telephony.TelephonyManager;
 import android.telephony.PhoneStateListener;
 import android.provider.Settings;
+import android.widget.Toast;
 
 public class IslandService extends Service {
 
@@ -30,11 +31,9 @@ public class IslandService extends Service {
     private String songTitle = "";
     private String artistName = "";
     private String musicPackage = "";
-
     private String notificationApp = "";
     private String notificationTitle = "";
     private String notificationText = "";
-
     private String callNumber = "";
     private String callStatus = "";
 
@@ -103,7 +102,6 @@ public class IslandService extends Service {
                 if (songTitle == null) songTitle = "";
                 if (artistName == null) artistName = "";
                 if (musicPackage == null) musicPackage = "";
-
                 if (notificationApp == null) notificationApp = "";
                 if (notificationTitle == null) notificationTitle = "";
                 if (notificationText == null) notificationText = "";
@@ -207,10 +205,8 @@ public class IslandService extends Service {
 
         if (island == null || wm == null) return;
 
-        boolean expanded = isExpanded();
-
-        int width = expanded ? 190 : savedWidth;
-        int height = expanded ? 48 : savedHeight;
+        int width = isExpanded() ? 190 : savedWidth;
+        int height = isExpanded() ? 48 : savedHeight;
 
         try {
 
@@ -233,14 +229,12 @@ public class IslandService extends Service {
 
         String packageName = "";
 
-        // Müzik çalıyorsa önce müzik uygulamasını aç.
         if (musicPlaying && !musicPackage.isEmpty()) {
 
             packageName = musicPackage;
 
         } else if (!notificationApp.isEmpty()) {
 
-            // Müzik çalmıyorsa son bildirim uygulamasını aç.
             packageName = notificationApp;
 
         } else if (!musicPackage.isEmpty()) {
@@ -248,7 +242,16 @@ public class IslandService extends Service {
             packageName = musicPackage;
         }
 
-        if (packageName.isEmpty()) return;
+        if (packageName.isEmpty()) {
+
+            Toast.makeText(
+                    this,
+                    "Açılacak uygulama bulunamadı.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
 
         try {
 
@@ -264,9 +267,23 @@ public class IslandService extends Service {
                 );
 
                 startActivity(launchIntent);
+
+            } else {
+
+                Toast.makeText(
+                        this,
+                        "Uygulama açma bağlantısı bulunamadı.",
+                        Toast.LENGTH_SHORT
+                ).show();
             }
 
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    "Uygulama açılamadı.",
+                    Toast.LENGTH_SHORT
+            ).show();
         }
     }
 
@@ -296,10 +313,16 @@ public class IslandService extends Service {
                 notificationText
         );
 
-        // Kapsüle dokunulduğunda aktif uygulamayı aç.
         island.setClickable(true);
 
         island.setOnClickListener(v -> {
+
+            Toast.makeText(
+                    IslandService.this,
+                    "Diamond Island dokunmayı algıladı!",
+                    Toast.LENGTH_SHORT
+            ).show();
+
             openActiveApp();
         });
 
