@@ -121,31 +121,6 @@ public class IslandService extends Service {
         }
     };
 
-    private void updateIsland() {
-
-        if (island != null) {
-
-            island.setRedMode(
-                    callActive || notificationActive
-            );
-
-            island.setContent(
-                    callActive,
-                    musicPlaying,
-                    notificationActive,
-                    callStatus,
-                    callNumber,
-                    songTitle,
-                    artistName,
-                    notificationApp,
-                    notificationTitle,
-                    notificationText
-            );
-
-            updateIslandSize();
-        }
-    }
-
     @Override
     public void onCreate() {
         super.onCreate();
@@ -201,9 +176,26 @@ public class IslandService extends Service {
         return callActive || musicPlaying || notificationActive;
     }
 
-    private void updateIslandSize() {
+    private void updateIsland() {
 
         if (island == null || wm == null) return;
+
+        island.setRedMode(
+                callActive || notificationActive
+        );
+
+        island.setContent(
+                callActive,
+                musicPlaying,
+                notificationActive,
+                callStatus,
+                callNumber,
+                songTitle,
+                artistName,
+                notificationApp,
+                notificationTitle,
+                notificationText
+        );
 
         int width = isExpanded() ? 190 : savedWidth;
         int height = isExpanded() ? 48 : savedHeight;
@@ -221,8 +213,6 @@ public class IslandService extends Service {
 
         } catch (Exception ignored) {
         }
-
-        island.invalidate();
     }
 
     private void openActiveApp() {
@@ -230,26 +220,21 @@ public class IslandService extends Service {
         String packageName = "";
 
         if (musicPlaying && !musicPackage.isEmpty()) {
-
             packageName = musicPackage;
 
         } else if (!notificationApp.isEmpty()) {
-
             packageName = notificationApp;
 
         } else if (!musicPackage.isEmpty()) {
-
             packageName = musicPackage;
         }
 
         if (packageName.isEmpty()) {
-
             Toast.makeText(
                     this,
                     "Açılacak uygulama bulunamadı.",
                     Toast.LENGTH_SHORT
             ).show();
-
             return;
         }
 
@@ -313,7 +298,6 @@ public class IslandService extends Service {
                 notificationText
         );
 
-        // Doğrudan dokunma olaylarını yakala.
         island.setClickable(true);
 
         island.setOnTouchListener((v, event) -> {
@@ -321,12 +305,10 @@ public class IslandService extends Service {
             switch (event.getAction()) {
 
                 case MotionEvent.ACTION_DOWN:
-
                     island.setAlpha(0.65f);
                     return true;
 
                 case MotionEvent.ACTION_UP:
-
                     island.setAlpha(1f);
 
                     Toast.makeText(
@@ -337,11 +319,9 @@ public class IslandService extends Service {
 
                     island.performClick();
                     openActiveApp();
-
                     return true;
 
                 case MotionEvent.ACTION_CANCEL:
-
                     island.setAlpha(1f);
                     return true;
             }
@@ -354,10 +334,7 @@ public class IslandService extends Service {
                         dp(isExpanded() ? 190 : savedWidth),
                         dp(isExpanded() ? 48 : savedHeight),
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                         PixelFormat.TRANSLUCENT
                 );
 
@@ -412,7 +389,6 @@ public class IslandService extends Service {
         }
 
         hideIsland();
-
         super.onDestroy();
     }
 
