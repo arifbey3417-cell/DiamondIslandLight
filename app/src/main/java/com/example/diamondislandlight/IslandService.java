@@ -341,8 +341,8 @@ public class IslandService extends Service {
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         p.x = dp(savedX);
 
-        // Negatif Y değerlerini ekran içindeki konuma dönüştür.
-        p.y = dp(savedY + 250);
+        // Dikey konum ayarı
+        p.y = dp(savedY + 100);
 
         try {
 
